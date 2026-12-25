@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="shortcut icon" href="assets/images/favicon.ico" type="image/x-icon">
   <script src="js/config.js" defer></script>
   <script src="js/translations.js" defer></script>
   <script src="js/gallery-data.js" defer></script>
@@ -23,7 +22,10 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="#page-top" aria-label="TioSam13 home">
-        <span class="brand-mark">TS<span>13</span></span>
+        <span class="brand-symbol" id="brandSymbol">
+          <img class="brand-logo" id="brandLogo" src="assets/images/logo.png" alt="" width="37" height="37" decoding="async">
+          <span class="brand-mark" aria-hidden="true">TS<span>13</span></span>
+        </span>
         <span class="brand-name">TioSam13</span>
       </a>
 
@@ -169,6 +171,32 @@
           <p class="addons-note" data-i18n="addonsNote">A simple background is included in the base price. Additional fees are confirmed before payment.</p>
         </div>
 
+        <!-- PAYMENT METHODS -->
+        <section class="payment-methods-wrap" aria-labelledby="paymentTitle">
+          <div class="payment-panel">
+            <div class="payment-panel-heading">
+              <p class="eyebrow" data-i18n="paymentEyebrow">PAYMENT METHODS</p>
+              <h3 id="paymentTitle" data-i18n="paymentTitle">Simple and secure payments.</h3>
+              <p data-i18n="paymentDescription">I currently accept payments through PayPal only. You can use the email below to send your payment.</p>
+            </div>
+            <div class="payment-method-card">
+              <div class="paypal-mark" aria-hidden="true">P</div>
+              <div class="payment-method-info">
+                <span class="payment-provider-label" data-i18n="paymentAcceptedLabel">ACCEPTED PAYMENT METHOD</span>
+                <strong>PayPal</strong>
+                <span class="payment-only-note" data-i18n="paypalOnly">Currently accepting PayPal only</span>
+              </div>
+              <div class="payment-email-block">
+                <span class="payment-email-label" data-i18n="paymentEmailLabel">PayPal payment email</span>
+                <div class="payment-email-row">
+                  <span id="paypalPaymentEmail">samuel130519@gmail.com</span>
+                  <button id="copyPaypalEmail" class="copy-handle" type="button"><span data-i18n="copyText">Copy</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <div class="commission-steps-wrap">
           <div class="steps-heading"><p class="eyebrow" data-i18n="processEyebrow">FROM IDEA TO FINAL ARTWORK</p><h3 data-i18n="processTitle">How it <em>works.</em></h3></div>
           <div class="process-steps">
@@ -193,7 +221,7 @@
 
         <div class="commission-cta">
           <div><p class="eyebrow" data-i18n="readyEyebrow">HAVE AN IDEA IN MIND?</p><h3 data-i18n="readyTitle">Let’s make it <em>real.</em></h3></div>
-          <a class="button button-primary" id="commissionEmail" href="mailto:samuel130519@gmail.com?subject=Commission%20Inquiry" data-i18n="readyButton">Start a commission <span aria-hidden="true">↗</span></a>
+          <button class="button button-primary" id="openCommissionContact" type="button" data-i18n="readyButton">Start a commission <span aria-hidden="true">↗</span></button>
         </div>
       </div>
     </section>
@@ -214,6 +242,9 @@
           <button class="filter-button" type="button" data-filter="furry" data-i18n="filterFurry" aria-pressed="false">Furry</button>
         </div>
         <div class="gallery-grid" id="sfwGallery" aria-live="polite"></div>
+        <div class="gallery-expand-wrap">
+          <button class="gallery-expand-button" id="sfwExpandButton" type="button" aria-expanded="false" data-i18n="showMore">Show more artworks</button>
+        </div>
 
         <div class="adult-area" id="adultArea">
           <div class="adult-intro">
@@ -224,11 +255,15 @@
           <div class="adult-content" id="adultContent" hidden>
             <div class="adult-content-top"><p data-i18n="adultUnlockedText">Age confirmation complete. Select an art style to explore.</p><button class="small-text-button" id="leaveAdultGallery" type="button" data-i18n="adultLeave">Hide 18+ collection</button></div>
             <div class="gallery-filters adult-filters" id="nsfwFilters" role="group" aria-label="Filter mature gallery">
-              <button class="filter-button is-active" type="button" data-filter="semi-realistic" data-i18n="filterSemi" aria-pressed="true">Semi-realistic</button>
+              <button class="filter-button is-active" type="button" data-filter="all" data-i18n="filterAll" aria-pressed="true">All styles</button>
+              <button class="filter-button" type="button" data-filter="semi-realistic" data-i18n="filterSemi" aria-pressed="false">Semi-realistic</button>
               <button class="filter-button" type="button" data-filter="anime" data-i18n="filterAnime" aria-pressed="false">Anime</button>
               <button class="filter-button" type="button" data-filter="furry" data-i18n="filterFurry" aria-pressed="false">Furry</button>
             </div>
             <div class="gallery-grid nsfw-grid" id="nsfwGallery" aria-live="polite"></div>
+            <div class="gallery-expand-wrap">
+              <button class="gallery-expand-button" id="nsfwExpandButton" type="button" aria-expanded="false" data-i18n="showMore">Show more artworks</button>
+            </div>
             <p class="protection-note" data-i18n="protectionNote">Mature artwork is displayed for viewing only. Download links are not provided, and basic browser interactions are restricted. This cannot prevent screenshots or all forms of copying.</p>
           </div>
         </div>
@@ -263,6 +298,33 @@
   <footer class="site-footer">
     <div class="container footer-inner"><a class="footer-brand" href="#page-top">TioSam13<span>© <span id="currentYear"></span></span></a><p data-i18n="footerText">Digital artist · Character illustration · Made with care.</p><a href="#page-top" class="back-to-top" data-i18n="backTop">Back to top ↑</a></div>
   </footer>
+
+  <!-- COMMISSION CONTACT DIALOG -->
+  <div class="modal-backdrop" id="commissionContactModal" hidden>
+    <section class="modal contact-modal" role="dialog" aria-modal="true" aria-labelledby="commissionContactTitle" aria-describedby="commissionContactDescription">
+      <button class="modal-close" type="button" id="closeCommissionContact" aria-label="Close">×</button>
+      <p class="eyebrow" data-i18n="contactModalEyebrow">LET’S TALK ABOUT YOUR IDEA</p>
+      <h2 id="commissionContactTitle" data-i18n="contactModalTitle">Start your <em>commission.</em></h2>
+      <p id="commissionContactDescription" data-i18n="contactModalDescription">To discuss a commission, contact me through Discord or email. You can copy my details below.</p>
+      <div class="contact-method-list">
+        <div class="contact-method-row">
+          <div class="contact-method-copy">
+            <span class="contact-method-label">Discord</span>
+            <strong id="commissionDiscordValue">@tiosam13</strong>
+          </div>
+          <button id="copyCommissionDiscord" class="copy-handle" type="button"><span data-i18n="copyText">Copy</span></button>
+        </div>
+        <div class="contact-method-row">
+          <div class="contact-method-copy">
+            <span class="contact-method-label">Email</span>
+            <a id="commissionEmailLink" href="mailto:samuel130519@gmail.com">samuel130519@gmail.com</a>
+          </div>
+          <button id="copyCommissionEmail" class="copy-handle" type="button"><span data-i18n="copyText">Copy</span></button>
+        </div>
+      </div>
+      <p class="modal-footnote" data-i18n="contactModalFootnote">I usually reply as soon as I can. Please include a brief description of your idea.</p>
+    </section>
+  </div>
 
   <!-- AGE CONFIRMATION -->
   <div class="modal-backdrop" id="ageGate" hidden>

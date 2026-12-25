@@ -18,9 +18,9 @@ window.SITE_CONFIG = {
   },
   prices: {
     usd: {
-      "semi-realistic": { bustUp: 70, thighUp: 80 },
-      anime: { bustUp: 70, thighUp: 80 },
-      furry: { bustUp: 70, thighUp: 80 },
+      "semi-realistic": { bustUp: 80, thighUp: 90 },
+      anime: { bustUp: 60, thighUp: 70 },
+      furry: { bustUp: 60, thighUp: 70 },
       detailedBackground: 20,
       commercialRights: 40
     },

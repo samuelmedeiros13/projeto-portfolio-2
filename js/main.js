@@ -11,8 +11,14 @@
   let currentLanguage = 'en';
   let currentCurrency = 'usd';
   let sfwFilter = 'all';
-  let nsfwFilter = 'semi-realistic';
+  let nsfwFilter = 'all';
+  let sfwExpanded = false;
+  let nsfwExpanded = false;
   let ageConfirmed = false;
+  const COLLAPSED_ARTWORK_LIMIT = 8;
+
+  // All styles keeps the same order defined in gallery-data.js for both galleries.
+  // Category filters also preserve the original registration order.
   let toastTimer;
   let lightboxTrigger = null;
 
@@ -25,9 +31,12 @@
     languageToggle: $('#languageToggle'),
     priceGrid: $('#priceGrid'),
     sfwGallery: $('#sfwGallery'),
+    sfwExpandButton: $('#sfwExpandButton'),
     featuredGrid: $('#featuredGrid'),
     nsfwGallery: $('#nsfwGallery'),
+    nsfwExpandButton: $('#nsfwExpandButton'),
     ageGate: $('#ageGate'),
+    commissionContactModal: $('#commissionContactModal'),
     openAgeGate: $('#openAgeGate'),
     closeAgeGate: $('#closeAgeGate'),
     confirmAge: $('#confirmAge'),
@@ -56,6 +65,7 @@
       ? 'TioSam13 — Digital Artist & Character Illustrator'
       : 'TioSam13 — Artista Digital & Ilustrador de Personagens';
     renderPricing();
+    syncContactDetails();
     renderSfwGallery();
     renderFeatured();
     if (ageConfirmed) renderNsfwGallery();
@@ -202,11 +212,28 @@
     });
   }
 
-  function renderSfwGallery() {
-    const items = galleryItems.filter((item) => item.audience === 'sfw' && (sfwFilter === 'all' || item.style === sfwFilter));
-    elements.sfwGallery.replaceChildren();
-    items.forEach((item, index) => elements.sfwGallery.appendChild(createArtworkCard(item, index)));
+  function updateGalleryExpandButton(button, totalItems, expanded) {
+    const canExpand = totalItems > COLLAPSED_ARTWORK_LIMIT;
+    button.hidden = !canExpand;
+    button.setAttribute('aria-expanded', String(Boolean(expanded)));
+    button.textContent = expanded ? t('showLess') : t('showMore');
+  }
+
+  function renderGalleryCollection(items, container, expandButton, expanded, isNsfw = false) {
+    const visibleItems = expanded ? items : items.slice(0, COLLAPSED_ARTWORK_LIMIT);
+    container.replaceChildren();
+    visibleItems.forEach((item, index) => {
+      container.appendChild(createArtworkCard(item, index, isNsfw));
+    });
+    updateGalleryExpandButton(expandButton, items.length, expanded);
     observeReveals();
+  }
+
+  function renderSfwGallery() {
+    const items = galleryItems.filter((item) =>
+      item.audience === 'sfw' && (sfwFilter === 'all' || item.style === sfwFilter)
+    );
+    renderGalleryCollection(items, elements.sfwGallery, elements.sfwExpandButton, sfwExpanded);
   }
 
   function renderFeatured() {
@@ -218,10 +245,10 @@
 
   function renderNsfwGallery() {
     if (!ageConfirmed) return;
-    const items = galleryItems.filter((item) => item.audience === 'nsfw' && item.style === nsfwFilter);
-    elements.nsfwGallery.replaceChildren();
-    items.forEach((item, index) => elements.nsfwGallery.appendChild(createArtworkCard(item, index, true)));
-    observeReveals();
+    const items = galleryItems.filter((item) =>
+      item.audience === 'nsfw' && (nsfwFilter === 'all' || item.style === nsfwFilter)
+    );
+    renderGalleryCollection(items, elements.nsfwGallery, elements.nsfwExpandButton, nsfwExpanded, true);
   }
 
   function setFilterButtons(container, value) {
@@ -243,6 +270,65 @@
     renderPricing();
   }
 
+  function openCommissionContact() {
+    elements.commissionContactModal.hidden = false;
+    document.body.classList.add('modal-open');
+    $('#closeCommissionContact').focus();
+  }
+
+  function closeCommissionContact() {
+    elements.commissionContactModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    $('#openCommissionContact').focus();
+  }
+
+  function normaliseDiscord(value = config.discord) {
+    return String(value || '').replace(/^@/, '');
+  }
+
+  function fallbackCopyText(value) {
+    const field = document.createElement('textarea');
+    field.value = String(value);
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    field.style.pointerEvents = 'none';
+    document.body.appendChild(field);
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+    field.remove();
+    return copied;
+  }
+
+  async function copyValue(value, successKey) {
+    const text = String(value || '');
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (clipboardError) {
+          if (!fallbackCopyText(text)) throw clipboardError;
+        }
+      } else if (!fallbackCopyText(text)) {
+        throw new Error('Clipboard is unavailable');
+      }
+      showToast(t(successKey));
+    } catch (error) {
+      showToast(`${t('copyFailedGeneric')}${text}`);
+    }
+  }
+
+  function syncContactDetails() {
+    const discord = normaliseDiscord();
+    const email = String(config.email || '');
+    $('#commissionDiscordValue').textContent = `@${discord}`;
+    $('#commissionEmailLink').textContent = email;
+    $('#commissionEmailLink').href = `mailto:${email}?subject=${encodeURIComponent(currentLanguage === 'pt' ? 'Pedido de comissão' : 'Commission Inquiry')}`;
+    $('#paypalPaymentEmail').textContent = email;
+  }
+
   function openAgeGate() {
     elements.ageGate.hidden = false;
     document.body.classList.add('modal-open');
@@ -260,7 +346,8 @@
     try { sessionStorage.setItem(AGE_SESSION_KEY, 'yes'); } catch (error) { /* Private browsing may block storage. */ }
     elements.adultLocked.hidden = true;
     elements.adultContent.hidden = false;
-    nsfwFilter = 'semi-realistic';
+    nsfwFilter = 'all';
+    nsfwExpanded = false;
     setFilterButtons($('#nsfwFilters'), nsfwFilter);
     renderNsfwGallery();
     closeAgeGate();
@@ -270,6 +357,8 @@
     ageConfirmed = false;
     try { sessionStorage.removeItem(AGE_SESSION_KEY); } catch (error) { /* Ignore storage restrictions. */ }
     elements.nsfwGallery.replaceChildren();
+    nsfwExpanded = false;
+    elements.nsfwExpandButton.hidden = true;
     elements.adultContent.hidden = true;
     elements.adultLocked.hidden = false;
     elements.openAgeGate.focus();
@@ -322,14 +411,16 @@
     toastTimer = window.setTimeout(() => elements.toast.classList.remove('is-visible'), 2600);
   }
 
-  async function copyDiscord() {
-    const username = config.discord;
-    try {
-      await navigator.clipboard.writeText(username);
-      showToast(t('copied'));
-    } catch (error) {
-      showToast(`${t('copyFailed')}${username}`);
-    }
+  function copyDiscord() {
+    return copyValue(normaliseDiscord(), 'copied');
+  }
+
+  function copyCommissionEmail() {
+    return copyValue(config.email, 'copiedEmail');
+  }
+
+  function copyPaypalEmail() {
+    return copyValue(config.email, 'copiedPaymentEmail');
   }
 
   function updateMenuLabel() {
@@ -379,14 +470,32 @@
 
     $$('#sfwFilters button').forEach((button) => button.addEventListener('click', () => {
       sfwFilter = button.dataset.filter;
+      sfwExpanded = false;
       setFilterButtons($('#sfwFilters'), sfwFilter);
       renderSfwGallery();
     }));
     $$('#nsfwFilters button').forEach((button) => button.addEventListener('click', () => {
       nsfwFilter = button.dataset.filter;
+      nsfwExpanded = false;
       setFilterButtons($('#nsfwFilters'), nsfwFilter);
       renderNsfwGallery();
     }));
+
+    elements.sfwExpandButton.addEventListener('click', () => {
+      sfwExpanded = !sfwExpanded;
+      renderSfwGallery();
+    });
+    elements.nsfwExpandButton.addEventListener('click', () => {
+      nsfwExpanded = !nsfwExpanded;
+      renderNsfwGallery();
+    });
+
+    $('#openCommissionContact').addEventListener('click', openCommissionContact);
+    $('#closeCommissionContact').addEventListener('click', closeCommissionContact);
+    elements.commissionContactModal.addEventListener('click', (event) => { if (event.target === elements.commissionContactModal) closeCommissionContact(); });
+    $('#copyCommissionDiscord').addEventListener('click', copyDiscord);
+    $('#copyCommissionEmail').addEventListener('click', copyCommissionEmail);
+    $('#copyPaypalEmail').addEventListener('click', copyPaypalEmail);
 
     elements.openAgeGate.addEventListener('click', openAgeGate);
     elements.closeAgeGate.addEventListener('click', closeAgeGate);
@@ -407,6 +516,7 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         if (!elements.lightbox.hidden) closeLightbox();
+        else if (!elements.commissionContactModal.hidden) closeCommissionContact();
         else if (!elements.ageGate.hidden) closeAgeGate();
         else closeMobileMenu();
       }
@@ -428,6 +538,15 @@
   }
 
   function initialise() {
+    const brandLogo = $('#brandLogo');
+    const brandSymbol = $('#brandSymbol');
+    if (brandLogo && brandSymbol) {
+      brandLogo.addEventListener('load', () => brandSymbol.classList.add('logo-loaded'), { once: true });
+      brandLogo.addEventListener('error', () => brandSymbol.classList.add('logo-failed'), { once: true });
+      if (brandLogo.complete && brandLogo.naturalWidth > 0) brandSymbol.classList.add('logo-loaded');
+      else if (brandLogo.complete && brandLogo.naturalWidth === 0) brandSymbol.classList.add('logo-failed');
+    }
+
     const heroImage = $('.hero-featured-image');
     if (heroImage) {
       const markHeroImageLoaded = () => heroImage.closest('.hero-art-placeholder').classList.add('has-art');
@@ -444,10 +563,11 @@
     $('a[href="https://www.pixiv.net/en/users/60523683"]').href = config.links.pixiv;
     $('a[href="https://x.com/tio_sam13"]').href = config.links.x;
     $$('a[href^="mailto:"]').forEach((link) => {
-      if (link.id === 'commissionEmail' || link.textContent.trim() === 'Email') {
+      if (link.textContent.trim() === 'Email') {
         link.href = `mailto:${config.email}?subject=${encodeURIComponent(currentLanguage === 'pt' ? 'Pedido de comissão' : 'Commission Inquiry')}`;
       }
     });
+    syncContactDetails();
 
     attachEvents();
     renderStylePreviews();
@@ -461,6 +581,9 @@
     if (ageConfirmed) {
       elements.adultLocked.hidden = true;
       elements.adultContent.hidden = false;
+      nsfwFilter = 'all';
+      nsfwExpanded = false;
+      setFilterButtons($('#nsfwFilters'), nsfwFilter);
       renderNsfwGallery();
     }
     observeReveals();

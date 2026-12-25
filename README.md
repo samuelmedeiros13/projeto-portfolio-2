@@ -17,6 +17,8 @@ A responsive, mobile-first artist portfolio built with **HTML5, CSS3 and vanilla
  │   └── main.js            # Navigation, gallery, filters, language, prices and modals
  └── assets/
      └── images/
+         ├── logo.png            # Your square logo (replaces the TS13 mark)
+         ├── hero-featured.jpg
          ├── sfw/
          │   ├── semi-realistic/
          │   ├── anime/
@@ -61,6 +63,10 @@ Recommended sizes: use a **4:5 JPEG thumbnail**, around **900 × 1125 px**, with
 To add more images, duplicate an object in `gallery-data.js`, give it a unique `id`, set `audience` to `sfw` or `nsfw`, choose the `style`, set both image paths, and update the alt text. Set `featured: true` on SFW pieces that should appear in the featured-work area. The **Find your style** cards automatically use the JPEG thumbnail of one featured SFW piece for each style (or the first available SFW piece if none is featured). The gallery grid also shows this thumbnail immediately; clicking it still opens the full-size file. If a full-size file fails to load, the viewer falls back to its thumbnail.
 
 **Existing entries remain compatible:** if an object only has the old `src` property, the website uses that same file for both the thumbnail and the enlarged view. To use separate files, add `thumbnail` and `full`. The supplied starter entries keep each existing `artwork-01.jpg` as the full-size file and add a new `artwork-01-thumb.jpg` path for its thumbnail. If you already have a working `src` path for the full-size artwork, you can keep it and add only `thumbnail`; the site will use `src` as the full-size fallback.
+
+For the header logo, add your logo as `assets/images/logo.png`. The header reserves the same 37 × 37 px square used by the previous TS13 mark; the logo is contained inside it without stretching. Until that file is added, the TS13 mark remains as a fallback.
+
+The SFW and NSFW gallery sections now start collapsed with up to **8 artworks** visible. Their separate **Show more / Show less** buttons expand or collapse each collection independently. The **All styles** filter mixes Semi-realistic, Anime and Furry artworks in a randomized order each time the page is freshly loaded. Selecting a specific style restores the order in which those entries appear in `js/gallery-data.js`. This behavior applies to both the SFW and age-confirmed NSFW collections.
 
 For the large hero artwork, add your image as `assets/images/hero-featured.jpg`. If that file is not present, the website shows a designed placeholder instead. The gallery thumbnails are displayed directly; clicking an artwork still opens the enlarged lightbox view.
 
@@ -123,3 +129,8 @@ No framework, build step or server-side code is required.
 - Colours and font families are controlled through CSS custom properties at the top of `css/style.css`.
 - Google Fonts are used for Cormorant Garamond and Montserrat; system fallbacks are provided.
 - All artwork shown in this project is a placeholder until you add your own files.
+
+
+### Contact and payment details
+
+Edit `email` and `discord` in `js/config.js`. The commission dialog and PayPal payment section read those values from that configuration. Payments are currently shown as PayPal only.
